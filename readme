@@ -1,0 +1,75 @@
+Terraform Project – Highly Available Web Application on AWS
+Built and deployed a scalable and highly available web application infrastructure on AWS using Terraform.
+
+Designed and deployed a custom VPC with multiple public subnets, routing tables, and Internet Gateway.
+
+Configured an Application Load Balancer with target groups and listeners for distributing HTTP traffic.
+
+Implemented Auto Scaling Groups with launch templates for EC2 instances to ensure high availability.
+
+Created IAM roles and instance profiles for secure access to S3 buckets.
+
+Automated S3 bucket provisioning for application storage using Terraform and random ID generation.
+
+Managed infrastructure state remotely using S3 backend with DynamoDB for locking.
+
+Tech stack: Terraform, AWS (VPC, Subnets, EC2, ALB, Auto Scaling, S3, IAM), Infrastructure as Code (IaC).
+
+traffic flow:
+
+🔹 How It Works
+
+1. ALB receives a request from a user at http://ha-webapp-alb-123456.elb.amazonaws.com
+
+2. The Listener on the ALB says: “Forward this traffic to Target Group X”
+
+3. The Target Group knows:
+
+    Which EC2 instances are registered (your ASG instances)
+
+    Which port/protocol to send traffic to (e.g., HTTP 80)
+
+    Which instances are healthy
+
+4. Traffic is then sent only to healthy EC2 instances in that Target Group
+
+    ✅ So if one AZ fails and ASG launches a new instance in another AZ, the Target Group will automatically include the new instance. The ALB still works seamlessly.
+
+    🌐 Full Terraform Architecture — High Availability Web App
+          Internet Users
+                 |
+                 v
+          ┌────────────────┐
+          |  ALB (Load     |
+          |  Balancer)     |
+          | Security Group |
+          └────────────────┘
+                 |
+                 v
+          ┌─────────────────────────┐
+          | Listener (Port 80)      |
+          └─────────────────────────┘
+                 |
+                 v
+          ┌─────────────────────────┐
+          | Target Group (TG)       |
+          | - Contains all healthy  |
+          |   EC2 instances         |
+          | - Monitors health check |
+          └─────────────────────────┘
+                 |
+                 v
+  ┌───────────────────────────────┐
+  | Auto Scaling Group (ASG)      |
+  | - Desired = 1 instance        |
+  | - Min = 1, Max = 2            |
+  | - Multi-AZ subnets             |
+  └───────────────────────────────┘
+       |                  |
+       v                  v
+  ┌───────────┐      ┌───────────┐
+  | EC2 AZ-1  |      | EC2 AZ-2  |
+  | nginx app |      | nginx app |
+  └───────────┘      └───────────┘
+       |                  |
+   Security Group (EC2) — allows inbound from ALB
