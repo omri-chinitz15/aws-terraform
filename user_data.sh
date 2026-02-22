@@ -12,3 +12,4 @@ sleep 10
 
 # Pull website from S3
 aws s3 cp s3://${bucket_name}/index.html /usr/share/nginx/html/index.html
+echo "<h1>Hello from: $(hostname -f)</h1>" >> /usr/share/nginx/html/index.html

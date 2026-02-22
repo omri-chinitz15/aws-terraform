@@ -117,11 +117,38 @@ resource "aws_launch_template" "web" {
     }
   }
 }
+
+resource "aws_security_group" "web_sg" {
+  name        = "ha-webapp-sg"
+  description = "Allow HTTP and SSH"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description     = "Allow HTTP from ALB only"
+    from_port       = 80
+    to_port         = 80
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb_sg.id]
+  }
+
+  egress {
+    description = "Allow all outbound"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "ha-webapp-sg"
+  }
+}
+
 resource "aws_autoscaling_group" "web_asg" {
   name                      = "ha-webapp-asg"
-  desired_capacity          = 1
+  desired_capacity          = 2
   max_size                  = 2
-  min_size                  = 1
+  min_size                  = 2
   vpc_zone_identifier       = [aws_subnet.public_1.id, aws_subnet.public_2.id]
   health_check_type         = "EC2"
   target_group_arns = [aws_lb_target_group.web_tg.arn]
@@ -129,6 +156,10 @@ resource "aws_autoscaling_group" "web_asg" {
   launch_template {
     id      = aws_launch_template.web.id
     version = "$Latest"
+  }
+
+  instance_refresh {
+    strategy = "Rolling"
   }
 
   tag {
